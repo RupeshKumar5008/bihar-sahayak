@@ -9,7 +9,7 @@ Bihar Sahayak is an English/Hindi citizen guide to Bihar government services. It
 - Browser-based assistant that matches questions to the guides. It is deterministic keyword retrieval; it does not send or save typed question text. English-letter Hindi spellings are supported for common services.
 - Voice search in supported browsers, using English or Hindi recognition based on the selected interface language.
 - Official source link and review date on every guide.
-- Free static-site deployment path with Cloudflare Pages; no server, database, paid domain, or account is needed by visitors.
+- Free GitHub Pages deployment path; no server, database, or paid domain is needed by visitors.
 - Optional Spring Boot, FastAPI, PostgreSQL, and Docker Compose stack for developers who want to extend the guide.
 
 The current catalogue is intentionally cautious. It does not guess exact documents, eligibility, fees, processing times, office addresses, or application status; check those details on the official department page.
