@@ -18,9 +18,9 @@ The current catalogue is intentionally cautious. It does not guess exact documen
 
 The public guide works as a static site. It does not need the optional Java API or database; search and assistant matching run in the visitor's browser. This repository is configured to build and deploy the guide to GitHub Pages whenever code is pushed to `main`.
 
-After pushing the project to a public GitHub repository named `bihar-sahayak`, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions**. The workflow publishes the site at `https://<your-github-username>.github.io/bihar-sahayak/`.
+The live guide is at [rupeshkumar5008.github.io/bihar-sahayak](https://rupeshkumar5008.github.io/bihar-sahayak/). GitHub Pages on the free plan requires a public repository. The workflow publishes updates automatically whenever code is pushed to `main`.
 
-GitHub Pages on the free plan requires a public repository. Keep secrets and personal data out of commits. The published site is public to everyone.
+Keep secrets and personal data out of commits. The published site is public to everyone.
 
 ### Build locally
 
