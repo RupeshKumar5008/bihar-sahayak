@@ -7,3 +7,7 @@
 .voice-btn{display:grid;place-items:center;flex:none;width:34px;height:34px;border:0;border-radius:8px;background:#eff4eb;color:#557a54}.voice-btn:hover,.voice-btn.listening{background:#dce9d1;color:#234d36}.voice-status,.search-hint{display:block;max-width:482px;margin:8px 2px 0;color:#78877c;font-size:10px;line-height:1.5}.voice-status{color:#536f51}
 
 .search-feedback{max-width:482px;margin:8px 2px 0;color:#536f51;font-size:11px;font-weight:600}
+
+.chat-steps { margin: 8px 0; padding-left: 18px; }
+.chat-steps li { margin-bottom: 5px; }
+.chat-link { display: inline-flex; align-items: center; gap: 4px; margin-top: 8px; font-weight: 700; color: inherit; }

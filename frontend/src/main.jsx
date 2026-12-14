@@ -5,6 +5,7 @@ import {
   ChevronDown, FileCheck2, Globe2, IdCard, Landmark, MapPin, Menu, MessageCircle,
   Mic, MicOff, Search, ShieldCheck, Sparkles, X,
 } from 'lucide-react';
+import { reply } from './assistant';
 import './styles.css';
 
 const rtps = 'https://serviceonline.bihar.gov.in/';
@@ -41,7 +42,7 @@ const copy = {
     navPopular: 'Popular', navServices: 'Services', navHelp: 'How it works', navPortal: 'Official portal', district: 'Rohtas, Bihar', see: 'View service', close: 'Close',
     apply: 'Continue on official site', steps: 'What to do', count: 'services', match: 'matching service', matches: 'matching services', empty: 'No matching services. Try another search.',
     official: 'You are leaving Bihar Sahayak for an official government website.',
-    chatIntro: 'Tell me the service you need. I can point you to official information.',
+    chatIntro: 'What do you need to get done? Pick a service or type it, and I will guide you step by step.',
     chatPlaceholder: 'Type a question…', send: 'Send', assistant: 'Sahayak',
     fallback: 'I can help you find an official service page. Try “residence certificate”, “income certificate”, or browse the list.',
     start: 'A good place to start', how: 'Less guesswork, more clarity', banner: 'Here if you need us',
@@ -65,7 +66,7 @@ const copy = {
     navPopular: 'लोकप्रिय', navServices: 'सेवाएँ', navHelp: 'कैसे काम करता है', navPortal: 'आधिकारिक पोर्टल', district: 'रोहतास, बिहार', see: 'सेवा देखें', close: 'बंद करें',
     apply: 'आधिकारिक साइट पर जाएँ', steps: 'क्या करें', count: 'सेवाएँ', match: 'मेल खाती सेवा', matches: 'मेल खाती सेवाएँ', empty: 'कोई सेवा नहीं मिली। दूसरा शब्द खोजें।',
     official: 'आप बिहार सहायक से आधिकारिक सरकारी वेबसाइट पर जा रहे हैं।',
-    chatIntro: 'अपनी ज़रूरत बताइए। मैं आपको आधिकारिक जानकारी तक पहुँचने में मदद करूँगा।',
+    chatIntro: 'आपको कौन सा काम करना है? सेवा चुनें या लिखें, मैं एक-एक कदम बताऊँगा।',
     chatPlaceholder: 'अपना सवाल लिखें…', send: 'भेजें', assistant: 'सहायक',
     fallback: 'आधिकारिक सेवा पेज खोजने के लिए “आवासीय प्रमाण पत्र”, “आय प्रमाण पत्र” खोजें या नीचे सेवाएँ देखें।',
     start: 'शुरुआत यहाँ से करें', how: 'कम उलझन, ज़्यादा स्पष्टता', banner: 'जब भी ज़रूरत हो, हम हैं',
@@ -100,7 +101,7 @@ const romanizedHindiByService = {
 function normalizeSearchText(value) {
   return String(value || '').toLocaleLowerCase().normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+    .replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim();
 }
 
 function editDistance(left, right) {
@@ -217,7 +218,6 @@ function App() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [messages, setMessages] = useState([]);
   const [question, setQuestion] = useState('');
-  const [sending, setSending] = useState(false);
   const [listening, setListening] = useState(false);
   const [voiceMessage, setVoiceMessage] = useState('');
   const searchRef = useRef(null);
@@ -285,21 +285,24 @@ function App() {
     }
   }
 
-  function sendQuestion() {
-    const value = question.trim();
-    if (!value || sending) return;
+  function ask(input) {
+    const value = input.trim();
+    if (!value) return;
     setQuestion('');
-    setMessages(current => [...current, { from: 'you', text: value }].slice(-20));
-    const normalized = value.toLocaleLowerCase();
-    const matches = services.filter(service => serviceSearchScore(service, value) > 0).slice(0, 3);
-    const labels = matches.map(service => language === 'hi' ? service.hi : service.title).join(', ');
-    const message = matches.length
-      ? (language === 'hi'
-        ? `इन सेवाओं के लिए आधिकारिक जानकारी मिली: ${labels}। आवेदन की मौजूदा शर्तें और दस्तावेज़ बिहार सेवा पोर्टल पर जाँचें।`
-        : `These services may match your question: ${labels}. Check the current requirements and documents on Bihar’s official service portal.`)
-      : t.fallback;
-    setMessages(current => [...current, { from: 'bot', text: message, matches: matches.map(service => service.slug) }].slice(-20));
+    setMessages(current => {
+      const lastSlug = [...current].reverse().find(message => message.slug)?.slug;
+      const answer = reply(value, services, lastSlug, language);
+      const shown = /\d(?:[\s-]?\d){5,}/.test(value) ? '••••••' : value;
+      return [...current, { from: 'you', text: shown }, { from: 'bot', ...answer }].slice(-20);
+    });
   }
+
+  const serviceButtons = slugs => (
+    <div className="chat-matches">{slugs.map(slug => {
+      const match = services.find(service => service.slug === slug);
+      return match && <button key={slug} type="button" onClick={() => ask(language === 'hi' ? match.hi : match.title)}>{language === 'hi' ? match.hi : match.title}<ArrowRight size={13} /></button>;
+    })}</div>
+  );
 
   return (
     <>
@@ -376,18 +379,17 @@ function App() {
 
       {chatOpen && <div className="chat-panel" role="region" aria-label={t.assistant}>
         <div className="chat-head"><span className="chat-avatar"><Bot size={19} /></span><div><b>{t.assistant}</b><small>{t.citizenGuide}</small></div><button type="button" onClick={() => setChatOpen(false)} aria-label={t.close}><X size={19} /></button></div>
-        <div className="chat-body" aria-live="polite"><div className="bot-message">{t.chatIntro}</div>
+        <div className="chat-body" aria-live="polite"><div className="bot-message">{t.chatIntro}{serviceButtons(services.map(service => service.slug))}</div>
           {messages.map((message, index) => <div key={`${index}-${message.from}`} className={message.from === 'you' ? 'user-message' : 'bot-message'}>
             {message.text}
-            {message.matches?.length > 0 && <div className="chat-matches">{message.matches.map(slug => {
-              const match = services.find(service => service.slug === slug);
-              return match && <button key={slug} type="button" onClick={() => setActiveService(match)}>{language === 'hi' ? match.hi : match.title}<ArrowRight size={13} /></button>;
-            })}</div>}
+            {message.steps && <ol className="chat-steps">{message.steps.map(step => <li key={step}>{step}</li>)}</ol>}
+            {message.url && <a className="chat-link" href={message.url} target="_blank" rel="noreferrer">{t.apply}<ArrowUpRight size={13} /></a>}
+            {message.choices && serviceButtons(message.choices)}
+            {message.followUps && index === messages.length - 1 && <div className="chat-matches">{message.followUps.map(label => <button key={label} type="button" onClick={() => ask(label)}>{label}</button>)}</div>}
           </div>)}
-          {sending && <div className="bot-message" role="status">{language === 'hi' ? 'सोच रहा हूँ…' : 'One moment…'}</div>}
           <div ref={messageEndRef} />
         </div>
-        <form className="chat-input" onSubmit={event => { event.preventDefault(); sendQuestion(); }}><input value={question} maxLength={1000} onChange={event => setQuestion(event.target.value)} placeholder={t.chatPlaceholder} aria-label={t.chatPlaceholder} /><button type="submit" aria-label={t.send} disabled={sending || !question.trim()}><ArrowUpRight size={18} /></button></form>
+        <form className="chat-input" onSubmit={event => { event.preventDefault(); ask(question); }}><input value={question} maxLength={1000} onChange={event => setQuestion(event.target.value)} placeholder={t.chatPlaceholder} aria-label={t.chatPlaceholder} /><button type="submit" aria-label={t.send} disabled={!question.trim()}><ArrowUpRight size={18} /></button></form>
         <div className="chat-safety"><ShieldCheck size={13} />{t.safety}</div>
       </div>}
     </>
